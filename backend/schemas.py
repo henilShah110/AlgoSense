@@ -1,11 +1,206 @@
 from pydantic import BaseModel, Field
+from typing import Literal
 
+class ExecutionContext(BaseModel):
+
+    source: Literal["run", "submit"]
+
+    status: str = Field(
+        min_length=1,
+        max_length=100
+    )
+
+    status_id: int | None = None
+
+    # Custom execution information
+
+    stdin: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    stdout: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    stderr: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    compile_output: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    message: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    # Performance information
+
+    time: float | None = Field(
+        default=None,
+        ge=0
+    )
+
+    memory: int | None = Field(
+        default=None,
+        ge=0
+    )
+
+    # Submission information
+
+    total_tests: int | None = Field(
+        default=None,
+        ge=0
+    )
+
+    passed_tests: int | None = Field(
+        default=None,
+        ge=0
+    )
+
+    executed_tests: int | None = Field(
+        default=None,
+        ge=0
+    )
+
+    # Failed test information
+
+    failed_test_id: int | None = None
+
+    failed_test_hidden: bool = False
+
+    failed_test_input: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    expected_output: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+    actual_output: str | None = Field(
+        default=None,
+        max_length=10000
+    )
+
+# V0.1 - AI Coaching Schemas
 
 class HintRequest(BaseModel):
     problem_statement: str = Field(min_length=1)
     code: str = ""
     question: str = Field(min_length=1)
+    execution_context: ExecutionContext | None = None
 
 
 class HintResponse(BaseModel):
     hint: str
+
+
+# V0.2 - Code Execution Schemas
+
+class RunRequest(BaseModel):
+    code: str = Field(
+        min_length=1,
+        max_length=50000
+    )
+
+    stdin: str = Field(
+        default="",
+        max_length=10000
+    )
+
+
+class RunResponse(BaseModel):
+    status_id: int
+    status: str
+
+    stdout: str | None = None
+    stderr: str | None = None
+
+    compile_output: str | None = None
+    message: str | None = None
+
+    time: float | None = None
+    memory: int | None = None
+
+
+# Problem Registry Schemas
+
+class TestCase(BaseModel):
+    id: int
+    stdin: str
+    expected_output: str
+    is_hidden: bool = True #not visible to user
+
+
+class Problem(BaseModel):
+    id: int
+    title: str
+    difficulty: str
+    statement: str
+    input_format: str
+    output_format: str
+    constraints: list[str]
+    test_cases: list[TestCase]
+
+
+# Evaluation Schemas
+
+class TestCaseResult(BaseModel):
+
+    test_case_id: int
+
+    passed: bool
+
+    status_id: int
+    status: str
+
+    is_hidden: bool
+
+    stdin: str | None = None
+    expected_output: str | None = None
+    actual_output: str | None = None
+
+    stderr: str | None = None
+    compile_output: str | None = None
+    message: str | None = None
+
+    time: float | None = None
+    memory: int | None = None
+
+
+class EvaluationResult(BaseModel):
+
+    problem_id: int
+
+    status_id: int
+    verdict: str
+
+    total_tests: int
+    passed_tests: int
+    executed_tests: int
+
+    results: list[TestCaseResult]
+
+    total_runtime: float
+    max_memory: int
+
+
+# Submission Schemas
+
+class SubmitRequest(BaseModel):
+
+    problem_id: int = Field(gt=0)
+
+    code: str = Field(
+        min_length=1,
+        max_length=50000
+    )
+
+

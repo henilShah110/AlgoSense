@@ -13,9 +13,9 @@ export default function CodeEditor({
 }: CodeEditorProps) {
 
     return (
-        <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
+        <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
 
-            <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 px-4 py-3">
 
                 <h2 className="font-semibold">
                     Code Editor
@@ -27,19 +27,21 @@ export default function CodeEditor({
 
             </div>
 
-            <Editor
-                height="450px"
-                language="cpp"
-                theme="vs-dark"
-                value={code}
-                onChange={(value) => onCodeChange(value ?? "")}
-                options={{
-                    fontSize: 15,
-                    minimap: { enabled: false },
-                    automaticLayout: true,
-                    tabSize: 4,
-                }}
-            />
+            <div className="min-h-0 flex-1">
+                <Editor
+                    height="100%"
+                    language="cpp"
+                    theme="vs-dark"
+                    value={code}
+                    onChange={(value) => onCodeChange(value ?? "")}
+                    options={{
+                        fontSize: 15,
+                        minimap: { enabled: false },
+                        automaticLayout: true,
+                        tabSize: 4,
+                    }}
+                />
+            </div>
 
         </div>
     );
