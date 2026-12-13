@@ -30,6 +30,13 @@ from services.execution_context import (
 )
 import json
 
+from fastapi import Depends, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from database import get_db
+
 
 app = FastAPI(
     title="AlgoSense API",
@@ -251,3 +258,22 @@ async def submit_code(request: SubmitRequest):
             status_code=502,
             detail="Execution provider encountered an internal error."
         )
+
+
+@app.get("/health/db")
+def database_health(
+    db: Session = Depends(get_db),
+):
+    try:
+        db.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected",
+        }
+
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable",
+        ) from exc
