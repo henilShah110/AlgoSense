@@ -37,12 +37,17 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 
+from routers.problems import (
+    router as problems_router,
+)
 
 app = FastAPI(
     title="AlgoSense API",
     description="AI-Powered Adaptive Competitive Programming Coach",
     version="0.2.0"
 )
+
+app.include_router(problems_router)
 
 app.add_middleware(
     CORSMiddleware,

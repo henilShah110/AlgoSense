@@ -1,6 +1,9 @@
 from pydantic import BaseModel, Field
 from typing import Literal
 
+from typing import Literal
+from pydantic import BaseModel, ConfigDict
+
 class ExecutionContext(BaseModel):
 
     source: Literal["run", "submit"]
@@ -204,3 +207,42 @@ class SubmitRequest(BaseModel):
     )
 
 
+class SampleTestCaseResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    input_data: str
+    expected_output: str
+
+
+class ProblemSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: str
+    title: str
+    difficulty: Literal[
+        "easy",
+        "medium",
+        "hard",
+    ]
+    tags: list[str]
+
+
+class ProblemDetailResponse(
+    ProblemSummaryResponse
+):
+
+    statement: str
+    constraints: str
+    input_format: str
+    output_format: str
+
+    time_limit_ms: int
+    memory_limit_mb: int
+
+    examples: list[SampleTestCaseResponse]
