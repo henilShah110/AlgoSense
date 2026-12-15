@@ -4,6 +4,9 @@ from typing import Literal
 from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
+import uuid
+from datetime import datetime
+
 class ExecutionContext(BaseModel):
 
     source: Literal["run", "submit"]
@@ -246,3 +249,76 @@ class ProblemDetailResponse(
     memory_limit_mb: int
 
     examples: list[SampleTestCaseResponse]
+
+
+class StartSessionRequest(BaseModel):
+
+    problem_id: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    initial_code: str = Field(
+        default="",
+        max_length=100_000,
+    )
+
+    language: Literal["cpp"] = "cpp"
+
+
+class SaveSessionCodeRequest(BaseModel):
+
+    code: str = Field(
+        max_length=100_000,
+    )
+
+
+class PracticeSessionResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    problem_id: str
+    current_code: str
+    language: str
+
+    status: Literal[
+        "active",
+        "completed",
+        "abandoned",
+    ]
+
+    started_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+
+
+class StartSessionResponse(BaseModel):
+
+    session: PracticeSessionResponse
+    created: bool
+
+
+class PracticeSessionSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    problem_id: str
+    language: str
+
+    status: Literal[
+        "active",
+        "completed",
+        "abandoned",
+    ]
+
+    started_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+
+

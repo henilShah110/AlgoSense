@@ -15,6 +15,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
 
+from sqlalchemy import Index, text
+
 if TYPE_CHECKING:
     from models.problem import Problem
     from models.submission import Submission
@@ -28,6 +30,13 @@ class PracticeSession(Base):
         CheckConstraint(
             "status IN ('active', 'completed', 'abandoned')",
             name="ck_practice_session_status",
+        ),
+        Index(
+            "uq_active_session_user_problem",
+            "user_identifier",
+            "problem_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
         ),
     )
 

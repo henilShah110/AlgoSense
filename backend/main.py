@@ -40,6 +40,9 @@ from database import get_db
 from routers.problems import (
     router as problems_router,
 )
+from routers.sessions import (
+    router as sessions_router,
+)
 
 app = FastAPI(
     title="AlgoSense API",
@@ -48,6 +51,7 @@ app = FastAPI(
 )
 
 app.include_router(problems_router)
+app.include_router(sessions_router)
 
 app.add_middleware(
     CORSMiddleware,
