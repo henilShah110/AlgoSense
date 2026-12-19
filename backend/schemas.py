@@ -1,8 +1,5 @@
-from pydantic import BaseModel, Field
 from typing import Literal
-
-from typing import Literal
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 import uuid
 from datetime import datetime
@@ -98,6 +95,9 @@ class ExecutionContext(BaseModel):
 # V0.1 - AI Coaching Schemas
 
 class HintRequest(BaseModel):
+    session_id: uuid.UUID | None = None
+    problem_id: str | int | None = None
+    hint_level: int = Field(default=1, ge=1, le=3)
     problem_statement: str = Field(min_length=1)
     code: str = ""
     question: str = Field(min_length=1)
@@ -106,6 +106,23 @@ class HintRequest(BaseModel):
 
 class HintResponse(BaseModel):
     hint: str
+    hint_id: uuid.UUID | None = None
+
+
+class HintSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    session_id: uuid.UUID
+    hint_content: str
+    hint_level: int
+    model_name: str | None
+    latency_ms: int | None
+    created_at: datetime
+
+
+class HintDetailResponse(HintSummaryResponse):
+    code_snapshot: str
 
 
 # V0.2 - Code Execution Schemas

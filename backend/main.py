@@ -1,15 +1,11 @@
 from fastapi import FastAPI, HTTPException
-from time import perf_counter
+from routers.hints import router as hints_router
 from fastapi.middleware.cors import CORSMiddleware
 
-from services.llm import generate_response
-from prompts import COACH_SYSTEM_PROMPT
 
 import httpx
 from services.executor import execute_code
 from schemas import (
-    HintRequest,
-    HintResponse,
     RunRequest,
     RunResponse
 )
@@ -23,10 +19,6 @@ from services.evaluator import (
     sanitize_evaluation
 )
 
-from services.execution_context import (
-    format_execution_context
-)
-import json
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import text
@@ -75,6 +67,7 @@ app = FastAPI(
 app.include_router(problems_router)
 app.include_router(sessions_router)
 app.include_router(submissions_router)
+app.include_router(hints_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -100,54 +93,6 @@ def root():
 @app.get("/health")
 def health_check():
     return {"status": "healthy"}
-
-
-@app.post("/hint", response_model=HintResponse)
-def get_hint(request: HintRequest):
-
-    execution_context = format_execution_context(
-        request.execution_context
-    )
-
-    prompt_data = {
-        "problem_statement": request.problem_statement,
-        "source_code": request.code,
-        "user_question": request.question,
-        "execution_evidence": execution_context,
-    }
-
-    prompt = (
-        "Analyze the following user-provided data and "
-        "provide a coaching hint according to your "
-        "system instructions.\n\n"
-        + json.dumps(
-            prompt_data,
-            ensure_ascii=False,
-            indent=2
-        )
-    )
-
-    start_time = perf_counter()
-
-    try:
-        hint = generate_response(
-            prompt=prompt,
-            system_instruction=COACH_SYSTEM_PROMPT
-        )
-
-        return HintResponse(hint=hint)
-
-    except Exception as exc:
-        print(f"LLM Error: {type(exc).__name__}")
-
-        raise HTTPException(
-            status_code=502,
-            detail="Failed to generate AI hint"
-        ) from exc
-
-    finally:
-        elapsed = perf_counter() - start_time
-        print(f"LLM request took {elapsed:.2f} seconds")
 
 
 LOCAL_USER_IDENTIFIER = "local-user"
