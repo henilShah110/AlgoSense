@@ -121,6 +121,8 @@ class RunRequest(BaseModel):
         max_length=10000
     )
 
+    session_id: uuid.UUID | None = None
+    problem_id: int | None = Field(default=None, gt=0)
 
 class RunResponse(BaseModel):
     status_id: int
@@ -134,6 +136,9 @@ class RunResponse(BaseModel):
 
     time: float | None = None
     memory: int | None = None
+
+    submission_id: uuid.UUID | None = None
+    session_status: str | None = None
 
 
 # Problem Registry Schemas
@@ -197,6 +202,9 @@ class EvaluationResult(BaseModel):
     total_runtime: float
     max_memory: int
 
+    submission_id: uuid.UUID | None = None
+    session_status: str | None = None
+
 
 # Submission Schemas
 
@@ -208,6 +216,8 @@ class SubmitRequest(BaseModel):
         min_length=1,
         max_length=50000
     )
+
+    session_id: uuid.UUID | None = None
 
 
 class SampleTestCaseResponse(BaseModel):
@@ -320,5 +330,35 @@ class PracticeSessionSummaryResponse(BaseModel):
     started_at: datetime
     updated_at: datetime
     completed_at: datetime | None
+
+
+class SubmissionSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    session_id: uuid.UUID
+
+    language: str
+    execution_type: Literal["run", "submit"]
+
+    verdict: str
+
+    execution_time_ms: float | None
+    memory_used_kb: int | None
+
+    passed_test_cases: int
+    total_test_cases: int
+
+    created_at: datetime
+
+
+class SubmissionDetailResponse(
+    SubmissionSummaryResponse
+):
+
+    source_code: str
 
 
