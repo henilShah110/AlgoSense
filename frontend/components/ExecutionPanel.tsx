@@ -21,6 +21,19 @@ interface ExecutionPanelProps {
     code: string;
     problemId: number;
 
+    sessionId: string;
+    sessionActive: boolean;
+
+    canSubmit: boolean;
+
+    onSubmittingChange: (
+        submitting: boolean
+    ) => void;
+
+    onSessionCompleted: (
+        sessionId: string
+    ) => void;
+
     onExecutionComplete: (
         snapshot: ExecutionSnapshot
     ) => void;
@@ -30,7 +43,16 @@ interface ExecutionPanelProps {
 export default function ExecutionPanel({
     code,
     problemId,
+
+    sessionId,
+    sessionActive,
+
+    canSubmit,
+
+    onSubmittingChange,
+    onSessionCompleted,
     onExecutionComplete,
+
 }: ExecutionPanelProps) {
 
     const [stdin, setStdin] = useState("");
@@ -52,7 +74,11 @@ export default function ExecutionPanel({
 
     async function handleRun() {
 
-        if (!code.trim() || busy) {
+        if (
+            !code.trim() ||
+            busy ||
+            !sessionActive
+        ) {
             return;
         }
 
@@ -61,19 +87,33 @@ export default function ExecutionPanel({
         setResult(null);
 
         try {
+
             const executedCode = code;
+
             const executedInput = stdin;
+
             const executedProblemId = problemId;
+
+            const executedSessionId = sessionId;
 
             const response = await runCode({
                 code: executedCode,
                 stdin: executedInput,
+
+                problem_id: executedProblemId,
+                session_id: executedSessionId,
             });
 
             setResult(response);
 
             onExecutionComplete({
                 problemId: executedProblemId,
+
+                sessionId: executedSessionId,
+
+                submissionId:
+                    response.submission_id ?? null,
+
                 code: executedCode,
 
                 context: createRunContext(
@@ -97,31 +137,62 @@ export default function ExecutionPanel({
     }
 
     async function handleSubmit() {
-        if (!code.trim() || busy) {
+
+        if (
+            !code.trim() ||
+            busy ||
+            !sessionActive ||
+            !canSubmit
+        ) {
             return;
         }
 
         setSubmitting(true);
+
+        onSubmittingChange(true);
+
         setError("");
+
         setSubmissionResult(null);
 
         try {
+
             const executedCode = code;
+
             const executedProblemId = problemId;
+
+            const executedSessionId = sessionId;
 
             const response = await submitCode({
                 problem_id: executedProblemId,
                 code: executedCode,
+                session_id: executedSessionId,
             });
 
             setSubmissionResult(response);
 
             onExecutionComplete({
                 problemId: executedProblemId,
+
+                sessionId: executedSessionId,
+
+                submissionId:
+                    response.submission_id ?? null,
+
                 code: executedCode,
 
-                context: createSubmissionContext(response),
+                context:
+                    createSubmissionContext(response),
             });
+
+            if (
+                response.session_status === "completed"
+            ) {
+
+                onSessionCompleted(
+                    executedSessionId
+                );
+            }
 
         } catch (err) {
 
@@ -134,6 +205,8 @@ export default function ExecutionPanel({
         } finally {
 
             setSubmitting(false);
+
+            onSubmittingChange(false);
         }
     }
 
@@ -155,7 +228,11 @@ export default function ExecutionPanel({
 
                     <button
                         onClick={handleRun}
-                        disabled={busy || !code.trim()}
+                        disabled={
+                            busy ||
+                            !code.trim() ||
+                            !sessionActive
+                        }
                         className="rounded-lg bg-zinc-700 px-5 py-2
                                 font-medium text-white transition
                                 hover:bg-zinc-600
@@ -168,7 +245,19 @@ export default function ExecutionPanel({
 
                     <button
                         onClick={handleSubmit}
-                        disabled={busy || !code.trim()}
+                        disabled={
+                            busy ||
+                            !code.trim() ||
+                            !sessionActive ||
+                            !canSubmit
+                        }
+                        title={
+                            !sessionActive
+                                ? "This practice session is no longer active."
+                                : !canSubmit
+                                ? "Wait for your code to finish saving."
+                                : "Submit your solution"
+                        }
                         className="rounded-lg bg-green-600 px-5 py-2
                                 font-medium text-white transition
                                 hover:bg-green-500
@@ -200,7 +289,7 @@ export default function ExecutionPanel({
                         id="custom-input"
                         value={stdin}
                         onChange={(e) => setStdin(e.target.value)}
-                        disabled={busy}
+                        disabled={busy || !sessionActive}
                         maxLength={10000}
                         placeholder="Enter input here..."
                         className="h-36 w-full resize-y rounded-lg
@@ -352,6 +441,15 @@ export default function ExecutionPanel({
                 </div>
             )}
 
+            {result?.submission_id && (
+
+                <p className="mt-2 break-all font-mono text-xs text-zinc-500">
+                    Run ID:{" "}
+                    {result.submission_id}
+                </p>
+
+            )}
+
             {/* Submission Loading State */}
 
             {submitting && (
@@ -377,8 +475,22 @@ export default function ExecutionPanel({
 
             {submissionResult && (
 
-                <SubmissionResult result={submissionResult} />
+                <div className="mt-5">
 
+                    <SubmissionResult
+                        result={submissionResult}
+                    />
+
+                    {submissionResult.submission_id && (
+
+                        <p className="mt-2 break-all font-mono text-xs text-zinc-500">
+                            Submission ID:{" "}
+                            {submissionResult.submission_id}
+                        </p>
+
+                    )}
+
+                </div>
             )}
 
         </section>

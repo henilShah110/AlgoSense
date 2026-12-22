@@ -1,17 +1,34 @@
 "use client";
 
 import { useState } from "react";
-import { getHint , ExecutionContext } from "@/lib/api";
+import {
+    getHint,
+    type ExecutionContext,
+} from "@/lib/api";
+
+import type {
+    HintLevel,
+} from "@/lib/persistenceTypes";
 import type { Problem } from "@/lib/problems";
 
 interface AICoachProps {
     problem: Problem;
     code: string;
+
+    sessionId: string;
+    sessionActive: boolean;
+    onHintSaved: (hintId: string) => void;
+
     executionContext: ExecutionContext | null;
     hasStaleExecutionContext: boolean;
 }
 interface HintSnapshot {
     problemId: number;
+    sessionId: string;
+
+    hintId: string | null;
+    hintLevel: HintLevel;
+
     code: string;
     question: string;
     hint: string;
@@ -20,11 +37,17 @@ interface HintSnapshot {
 export default function AICoach({
     problem,
     code,
+    sessionId,
+    sessionActive,
+    onHintSaved,
     executionContext,
     hasStaleExecutionContext
 }: AICoachProps) {
 
     const [question, setQuestion] = useState("");
+
+    const [hintLevel, setHintLevel] =
+        useState<HintLevel>(1); //Every new practice attempt starts at Level 1 assistance
 
     const [hintSnapshot, setHintSnapshot] =
     useState<HintSnapshot | null>(null);
@@ -35,6 +58,7 @@ export default function AICoach({
         hintSnapshot !== null &&
         (
             hintSnapshot.problemId !== problem.id ||
+            hintSnapshot.sessionId !== sessionId ||
             hintSnapshot.code !== code
         );
 
@@ -43,7 +67,11 @@ export default function AICoach({
 
     async function handleSubmit() {
 
-        if (!question.trim() || loading) {
+        if (
+            !question.trim() ||
+            loading ||
+            !sessionActive
+        ) {
             return;
         }
 
@@ -63,22 +91,44 @@ export default function AICoach({
 
             const requestedCode = code;
             const requestedProblemId = problem.id;
-            const requestedQuestion = question;
+            const requestedSessionId = sessionId;
+            const requestedQuestion = question.trim();
             const requestedContext = executionContext;
+            const requestedLevel = hintLevel;
 
             const response = await getHint({
+
                 problem_statement: problemContext,
+
+                problem_id: requestedProblemId,
+
+                session_id: requestedSessionId,
+
                 code: requestedCode,
+
                 question: requestedQuestion,
+
+                hint_level: requestedLevel,
+
                 execution_context: requestedContext,
             });
 
+            if (response.hint_id) {
+                onHintSaved(response.hint_id);
+            }
+
             setHintSnapshot({
                 problemId: requestedProblemId,
+                sessionId: requestedSessionId,
+
+                hintId: response.hint_id ?? null,
+                hintLevel: requestedLevel,
+
                 code: requestedCode,
                 question: requestedQuestion,
                 hint: response.hint,
             });
+
             setQuestion("");
 
         } catch (err) {
@@ -86,13 +136,12 @@ export default function AICoach({
             setError(
                 err instanceof Error
                     ? err.message
-                    : "Something went wrong."
+                    : "Failed to generate hint."
             );
 
         } finally {
 
             setLoading(false);
-
         }
     }
 
@@ -103,7 +152,65 @@ export default function AICoach({
                 AlgoSense AI Coach
             </h2>
 
-            
+            <div className="mb-4 mt-4">
+
+                <p className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    Hint level
+                </p>
+
+                <div className="grid grid-cols-3 gap-2">
+
+                    {([
+                        { level: 1, label: "Nudge" },
+                        { level: 2, label: "Direction" },
+                        { level: 3, label: "Approach" },
+                    ] as const).map(({ level, label }) => (
+
+                        <button
+                            key={level}
+                            type="button"
+
+                            disabled={
+                                loading || !sessionActive
+                            }
+
+                            aria-pressed={hintLevel === level}
+
+                            onClick={() => setHintLevel(level)}
+
+                            className={`
+                                rounded-lg border px-3 py-2
+                                text-sm font-medium transition
+                                disabled:cursor-not-allowed
+                                disabled:opacity-50
+                                ${
+                                    hintLevel === level
+                                        ? "border-blue-500 bg-blue-950/50 text-blue-400"
+                                        : "border-zinc-700 bg-zinc-950 text-zinc-400 hover:border-zinc-500"
+                                }
+                            `}
+                        >
+                            {level}. {label}
+
+                        </button>
+                    ))}
+
+                </div>
+
+                <p className="mt-2 text-xs text-zinc-500">
+
+                    {hintLevel === 1 &&
+                        "A small clue to help you think independently."}
+
+                    {hintLevel === 2 &&
+                        "Identify a useful observation or data structure."}
+
+                    {hintLevel === 3 &&
+                        "Get guidance on the algorithmic approach."}
+
+                </p>
+
+            </div>
 
             {executionContext ? (
 
@@ -198,6 +305,28 @@ export default function AICoach({
 
             )}
 
+            {hintSnapshot && !loading && (
+
+                <div className="mt-4 flex items-center justify-between">
+
+                    <span className="rounded-md border border-blue-900 bg-blue-950/40 px-2 py-1 text-xs text-blue-400">
+
+                        Level {hintSnapshot.hintLevel} hint
+
+                    </span>
+
+                    {hintSnapshot.hintId && (
+
+                        <span className="text-xs text-emerald-400">
+                            ✓ Saved to history
+                        </span>
+
+                    )}
+
+                </div>
+
+            )}
+
             {isHintStale && !loading && (
                 <div className="mt-4 rounded-lg border border-amber-900/60 bg-amber-950/20 p-3">
 
@@ -228,6 +357,19 @@ export default function AICoach({
                 </div>
             )}
 
+            {!sessionActive && (
+
+                <div className="mt-4 rounded-lg border border-zinc-700 bg-zinc-950 p-3">
+
+                    <p className="text-sm text-zinc-400">
+                        This practice session has ended.
+                        Start a new attempt to request more hints.
+                    </p>
+
+                </div>
+
+            )}
+
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -241,13 +383,17 @@ export default function AICoach({
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     placeholder="Ask for a hint..."
-                    disabled={loading}
+                    disabled={loading || !sessionActive}
                     className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 outline-none focus:border-blue-500 disabled:opacity-50"
                 />
 
                 <button
                     type="submit"
-                    disabled={loading || !question.trim()}
+                    disabled={
+                        loading ||
+                        !question.trim() ||
+                        !sessionActive
+                    }
                     className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 disabled:opacity-50"
                 >
                     {loading ? "Thinking..." : "Get Hint"}
