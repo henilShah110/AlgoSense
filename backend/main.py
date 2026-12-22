@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 
 import httpx
+import logging
+
 from services.executor import execute_code
 from schemas import (
     RunRequest,
@@ -57,6 +59,8 @@ from services.session_service import (
 )
 
 from schemas import Problem, TestCase
+
+logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI(
     title="AlgoSense API",
@@ -341,6 +345,23 @@ async def run_code(request: RunRequest):
 
     except httpx.HTTPStatusError as exc:
 
+        logger.error(
+            "Judge0 RUN failed | Status: %s | Method: %s | Host: %s",
+            exc.response.status_code,
+            exc.request.method,
+            exc.request.url.host,
+        )
+
+        if exc.response.status_code in (502, 503, 504):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Code execution is temporarily unavailable. "
+                    "Please try again later."
+                ),
+            ) from exc
+
+
         if exc.response.status_code == 429:
             raise HTTPException(
                 status_code=503,
@@ -446,6 +467,22 @@ async def submit_code(request: SubmitRequest):
         )
 
     except httpx.HTTPStatusError as exc:
+
+        logger.error(
+            "Judge0 RUN failed | Status: %s | Method: %s | Host: %s",
+            exc.response.status_code,
+            exc.request.method,
+            exc.request.url.host,
+        )
+
+        if exc.response.status_code in (502, 503, 504):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Code execution is temporarily unavailable. "
+                    "Please try again later."
+                ),
+            ) from exc
 
         if exc.response.status_code == 429:
 
