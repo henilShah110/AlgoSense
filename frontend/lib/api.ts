@@ -220,8 +220,8 @@ export interface EvaluationResult {
 
     results: TestCaseResult[];
 
-    total_runtime: number;
-    max_memory: number;
+    total_runtime: number | null;
+    max_memory: number | null;
 
     submission_id?: string | null;
     session_status?: SessionStatus | null;

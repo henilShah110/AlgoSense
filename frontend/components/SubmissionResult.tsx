@@ -110,7 +110,7 @@ export default function SubmissionResult({
                     </p>
 
                     <p className="mt-1 text-xl font-semibold">
-                        {result.results.some(t => t.time !== null)
+                        {result.total_runtime != null
                             ? `${(result.total_runtime * 1000).toFixed(2)} ms`
                             : "N/A"}
                     </p>
@@ -125,7 +125,7 @@ export default function SubmissionResult({
                     </p>
 
                     <p className="mt-1 text-xl font-semibold">
-                        {result.results.some(t => t.memory !== null)
+                        {result.max_memory != null
                             ? `${result.max_memory} KB`
                             : "N/A"}
                     </p>

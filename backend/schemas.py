@@ -216,8 +216,8 @@ class EvaluationResult(BaseModel):
 
     results: list[TestCaseResult]
 
-    total_runtime: float
-    max_memory: int
+    total_runtime: float | None
+    max_memory: int | None
 
     submission_id: uuid.UUID | None = None
     session_status: str | None = None
