@@ -6,7 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import logging
 
-from services.executor import execute_code
+from services.execution_provider import (
+    RUN_PROVIDER,
+    execute_run,
+)
 from schemas import (
     RunRequest,
     RunResponse
@@ -271,8 +274,8 @@ async def run_code(request: RunRequest):
 
     try:
 
-        # Execute custom input using Judge0.
-        result = await execute_code(
+        # Execute using the configured run provider. (judge0 -> wandbox)
+        result = await execute_run(
             code=request.code,
             stdin=request.stdin,
         )
@@ -346,7 +349,8 @@ async def run_code(request: RunRequest):
     except httpx.HTTPStatusError as exc:
 
         logger.error(
-            "Judge0 RUN failed | Status: %s | Method: %s | Host: %s",
+            "Execution provider %s failed | Status: %s | Method: %s | Host: %s",
+            RUN_PROVIDER,
             exc.response.status_code,
             exc.request.method,
             exc.request.url.host,
