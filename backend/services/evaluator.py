@@ -4,7 +4,7 @@ from schemas import (
     EvaluationResult
 )
 
-from services.executor import execute_code
+from services.execution_provider import execute_test_case
 
 
 async def evaluate_submission(
@@ -16,8 +16,8 @@ async def evaluate_submission(
 
     passed_tests = 0
 
-    total_runtime = 0.0
-    max_memory = 0
+    total_runtime: float | None = None
+    max_memory: int | None = None
 
     final_status_id = 3
     final_verdict = "Accepted"
@@ -27,10 +27,10 @@ async def evaluate_submission(
 
     for test_case in problem.test_cases:
 
-        result = await execute_code(
+        result = await execute_test_case(
             code=code,
             stdin=test_case.stdin,
-            expected_output=test_case.expected_output
+            expected_output=test_case.expected_output,
         )
 
         status_id = result["status"]["id"]
@@ -53,10 +53,18 @@ async def evaluate_submission(
         memory = result.get("memory")
 
         if runtime is not None:
-            total_runtime += runtime
+            total_runtime = (
+                runtime
+                if total_runtime is None
+                else total_runtime + runtime
+            )
 
         if memory is not None:
-            max_memory = max(max_memory, memory)
+            max_memory = (
+                memory
+                if max_memory is None
+                else max(max_memory, memory)
+            )
 
         test_result = TestCaseResult(
             test_case_id=test_case.id,
@@ -106,8 +114,17 @@ async def evaluate_submission(
 
         results=results,
 
-        total_runtime=round(total_runtime, 6),
-        max_memory=max_memory
+        total_runtime=(
+            round(total_runtime, 6)
+            if total_runtime is not None
+            and all(r.time is not None for r in results)
+            else None
+        ),
+        max_memory=(
+            max_memory
+            if all(r.memory is not None for r in results)
+            else None
+        ),
     )
 
 

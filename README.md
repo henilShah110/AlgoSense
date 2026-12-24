@@ -1,152 +1,186 @@
 # AlgoSense
 
-**AI-Powered Adaptive Competitive Programming Coach**
+**A C++ practice workspace with execution-aware AI coaching and saved attempts.**
 
-AlgoSense is an intelligent competitive programming platform designed to help programmers develop algorithmic problem-solving skills through contextual AI guidance, automated code evaluation, and personalized learning.
+AlgoSense connects a hint to the code that prompted it. Run a solution, ask for a nudge, then keep editing while Gemini responds. If the code changes, the workspace flags the earlier context. Reopen an attempt to compare the saved editor buffer, individual submissions and the code behind each hint.
 
-Unlike conventional coding platforms, AlgoSense aims to understand a programmer's implementation, execution results, mistakes, and learning progress to provide targeted assistance without directly revealing complete solutions.
+**Current Version: v0.3.0**
 
-**Current Version: v0.2.0**
+AlgoSense v0.3 introduces persistent practice sessions, automatic
+code saving, historical submission review, AI hint history and
+configurable execution providers.
 
-## Features
+End-to-end execution and submission evaluation have been verified
+using Wandbox in the local development environment.
 
-### Practice Workspace
-- Interactive Monaco code editor with C++ syntax highlighting.
-- Structured problem statements, examples, and constraints.
-- Custom input and output interface.
-- Integrated AI coding coach.
+## Practice workflow
 
-### Code Execution and Evaluation
-- Sandboxed C++ execution through Judge0.
-- Automated public and hidden test case evaluation.
-- Accepted, Wrong Answer, Compilation Error, Time Limit Exceeded, and Runtime Error verdicts.
-- Execution time and memory reporting.
-- Compiler diagnostics and standard error reporting.
-- Interactive submission results and test case navigation.
-
-### Execution-Aware AI Coach
-- Contextual hints powered by Google Gemini.
-- Source code and problem-aware analysis.
-- Execution verdict and compiler diagnostic awareness.
-- Guidance based on failed public test cases.
-- Hidden test data redaction.
-- Stale execution context detection.
-- Source-specific AI hint snapshots.
-- Progressive assistance without directly revealing complete solutions.
-
-## Technology Stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js, React, TypeScript |
-| Styling | Tailwind CSS |
-| Code Editor | Monaco Editor |
-| Backend | FastAPI, Python |
-| AI Model | Google Gemini |
-| Code Execution | Judge0 |
-| HTTP Client | HTTPX |
-| Validation | Pydantic |
+| Action | What happens |
+| --- | --- |
+| Open a problem | Resume the active session or start a new attempt. The included problem is Two Sum. |
+| Edit | Save the latest C++ source after a short pause. Check the save indicator before leaving. |
+| Run Code | Execute custom input. A successful run leaves the session active. |
+| Ask for a hint | Choose Nudge, Direction or Approach. Review the hint alongside its source snapshot. |
+| Submit | Evaluate cases in order and stop at the first failure. An accepted submission completes the session. |
+| Abandon | Close an unfinished attempt and preserve its history for review. |
 
 ## Architecture
 
-```text
-Next.js Practice Workspace
-        |
-        | REST API
-        v
-    FastAPI Backend
-        |
-        +-- Code Execution Service --> Judge0
-        |
-        +-- Submission Evaluator ----> Judge0
-        |
-        +-- AI Coaching Service -----> Gemini
+```mermaid
+flowchart TD
+    UI[Next.js · React · Monaco] --> API[FastAPI · Pydantic]
+    API --> Services[Practice and history services]
+    Services --> ORM[SQLAlchemy repositories]
+    ORM --> DB[(PostgreSQL)]
+    API --> Eval[Submission evaluator]
+    Eval --> Router[Execution provider selection]
+    API -->|Custom run| Router
+    Router --> Judge[Judge0]
+    Router --> Wand[Wandbox adapter]
+    API --> Coach[Hint service]
+    Coach --> Gemini[Google Gemini]
 ```
 
-The frontend associates execution results with the exact source code that produced them. Matching execution evidence is forwarded to the AI coach to support contextual debugging and algorithmic guidance.
+The frontend uses TypeScript and Tailwind CSS. The backend uses HTTPX for execution requests and Alembic for database migrations. Each problem has test cases and practice sessions. Each session owns its submissions and hints. A database constraint allows one active attempt per user and problem.
 
-## Local Setup
+## Local setup on Windows
+
+Use Python 3.11 or newer, Node.js with npm, Git and a running PostgreSQL server with psql. The development database used PostgreSQL 18. Run the following commands from a fresh clone.
+
+```powershell
+git clone https://github.com/henilShah110/AlgoSense.git
+Set-Location AlgoSense
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
+python -m pip check
+```
+
+For a new local database, connect as a PostgreSQL administrator with `psql -U postgres`. Skip creation if you already have a suitable database and role. Run these commands in psql.
+
+```sql
+CREATE ROLE algosense_user LOGIN;
+\password algosense_user
+CREATE DATABASE algosense OWNER algosense_user;
+\q
+```
 
 ### Backend
 
-```bash
-cd backend
-python -m venv .venv
-```
-
-Activate the virtual environment on Windows:
+From the repository root, create your local configuration once.
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+Set-Location backend
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Install dependencies:
+Edit `backend/.env`. Keep credentials out of Git and the frontend.
 
-```bash
-pip install -r requirements.txt
+| Setting | Purpose |
+| --- | --- |
+| DATABASE_URL | Use `postgresql+psycopg://algosense_user:PASSWORD@localhost:5432/algosense`. URL-encode special characters in the password. |
+| GEMINI_API_KEY, GEMINI_MODEL | Set your own key and a model available to your account for live hints. |
+| RUN_EXECUTION_PROVIDER | Select `judge0` or `wandbox` for custom runs. |
+| SUBMIT_EXECUTION_PROVIDER | Select the provider for judged cases separately. The template defaults to `judge0`. |
+| JUDGE0_API_URL, JUDGE0_LANGUAGE_ID | Point to a working Judge0 instance and a C++ compiler ID supported by that instance. |
+| WANDBOX_COMPILER | The tested compiler is `gcc-13.2.0`. |
+
+For the verified local development configuration, use:
+
+```env
+RUN_EXECUTION_PROVIDER=wandbox
+SUBMIT_EXECUTION_PROVIDER=wandbox
+WANDBOX_COMPILER=gcc-13.2.0
 ```
 
-Create a `.env` file using `.env.example` as a template and configure your Gemini API key.
+Judge0 remains available as an alternative execution provider.
 
-Start the backend:
+Restart the backend after changing the provider configuration.
+External execution services receive submitted source code and
+test inputs. Review their usage policies before deploying publicly
+or using confidential test cases.
 
-```bash
+Run the following commands from `backend` against your development database.
+
+```powershell
+python -m alembic upgrade head
+python -m alembic current
+python -m scripts.seed_problems
 python -m uvicorn main:app --reload
 ```
 
-Backend: http://127.0.0.1:8000
-
-API Documentation: http://127.0.0.1:8000/docs
+Visit [API documentation](http://127.0.0.1:8000/docs) and check [the problem list](http://127.0.0.1:8000/problems).
 
 ### Frontend
 
-```bash
-cd frontend
-npm install
-```
+Open a second terminal at the repository root. Check that the API address in `frontend/.env.local` points to the running backend.
 
-Create `.env.local` using `.env.example` as a template.
-
-Start the frontend:
-
-```bash
+```powershell
+Set-Location frontend
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm ci
 npm run dev
 ```
 
-Frontend: http://localhost:3000
+Open [Practice](http://localhost:3000/practice). Edit the starter code, wait for Saved and reload. The active attempt should reopen with your edit.
 
-## API Endpoints
+## API guide
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | / | API information |
-| GET | /health | Backend health check |
-| POST | /hint | Generate contextual AI guidance |
-| POST | /run | Execute code with custom input |
-| POST | /submit | Evaluate code against test cases |
+| Area | Routes |
+| --- | --- |
+| Service | GET / and GET /health |
+| Problems | GET /problems and GET /problems/{id} |
+| Sessions | POST /sessions, GET /sessions, GET /sessions/{id} |
+| Editor and lifecycle | PATCH /sessions/{id}/code and POST /sessions/{id}/abandon |
+| Execution | POST /run and POST /submit |
+| History | GET /submissions and GET /submissions/{id} |
+| Coaching | POST /hint, GET /hints and GET /hints/{id} |
 
-## Development Roadmap
+Use the active session ID to associate requests with an attempt. A standalone run without a session ID can execute without creating a history record.
 
-- [x] v0.1 — Basic AI coding coach MVP
-- [x] v0.2 — Code execution and execution-aware AI
-- [ ] v0.3 — PostgreSQL persistence and database-backed learning history
-- [ ] v0.4 — Progressive hint engine and structured AI responses
-- [ ] v0.5 — Retrieval-Augmented Generation using pgvector
-- [ ] v0.6 — Behavioral telemetry and struggle detection
-- [ ] v0.7 — Agentic AI workflows using LangGraph
-- [ ] v0.8 — Knowledge tracing and concept graphs
-- [ ] v0.9 — Machine learning-powered adaptive recommendations
-- [ ] v1.0 — Production deployment, security, and evaluation
+## Verification
 
-## Current Limitations
+Use a dedicated development or test database. From `backend` with the virtual environment active, run the local checks.
 
-- Single predefined practice problem.
-- No persistent user accounts or submission history.
-- Execution and hint snapshots are stored in frontend memory.
-- Sequential test case evaluation.
-- Dependence on external Judge0 and Gemini services.
-- Client-provided execution evidence is not independently authenticated.
+```powershell
+python -m alembic check
+$checks = @(
+  "db", "models", "schema", "repository", "problem_api",
+  "session_api", "submission_api", "hint_api", "execution_context",
+  "execution_provider", "wandbox_executor"
+)
+foreach ($check in $checks) {
+    python "test_$check.py"
+    if ($LASTEXITCODE -ne 0) { throw "Failed check $check" }
+}
+```
 
-## Project Status
+Live scripts are separate. `test_wandbox_evaluator.py` sends synthetic cases to Wandbox. `test_judge0.py`, `test_evaluator.py` and `test_llm.py` can contact external services. Review provider configuration and quotas before running them.
 
-AlgoSense is under active development using an iterative, MVP-first approach. Each release introduces a functional capability while preserving the existing end-to-end workflow.
+From `frontend`, run the static checks and production build.
+
+```powershell
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+## Limitations and data handling
+
+- Local single-user workflow. Authentication and multi-user isolation remain future work.
+- Source code and input go to the configured execution service. Hints send code and relevant context to Gemini. Use non-sensitive examples.
+- Hidden case details are removed from client-facing results. The execution provider still receives the inputs. Review provider terms before using private tests.
+- Wandbox output comparison normalizes line endings and trailing whitespace. Its observed responses omit runtime and memory. Missing measurements display as N/A. Compiler error classification is heuristic.
+- The evaluator runs cases sequentially. Provider availability affects execution. A provider error does not establish that a solution is wrong.
+- Execution context supplied by the client is advisory. The current implementation does not independently authenticate that evidence.
+
+## Roadmap
+
+| Milestone | Focus |
+| --- | --- |
+| v0.1–v0.2 | AI coaching, execution and contextual feedback |
+| v0.3 | Persistent sessions, history and configurable execution |
+| v0.4–v0.5 | Structured hints and retrieval with pgvector |
+| v0.6–v0.7 | Struggle detection and coaching workflows |
+| v0.8–v0.9 | Knowledge tracing and adaptive recommendations |
+| v1.0 | Deployment, security and evaluation |

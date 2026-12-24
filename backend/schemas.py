@@ -1,5 +1,8 @@
-from pydantic import BaseModel, Field
 from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+import uuid
+from datetime import datetime
 
 class ExecutionContext(BaseModel):
 
@@ -92,6 +95,9 @@ class ExecutionContext(BaseModel):
 # V0.1 - AI Coaching Schemas
 
 class HintRequest(BaseModel):
+    session_id: uuid.UUID | None = None
+    problem_id: str | int | None = None
+    hint_level: int = Field(default=1, ge=1, le=3)
     problem_statement: str = Field(min_length=1)
     code: str = ""
     question: str = Field(min_length=1)
@@ -100,6 +106,23 @@ class HintRequest(BaseModel):
 
 class HintResponse(BaseModel):
     hint: str
+    hint_id: uuid.UUID | None = None
+
+
+class HintSummaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    session_id: uuid.UUID
+    hint_content: str
+    hint_level: int
+    model_name: str | None
+    latency_ms: int | None
+    created_at: datetime
+
+
+class HintDetailResponse(HintSummaryResponse):
+    code_snapshot: str
 
 
 # V0.2 - Code Execution Schemas
@@ -115,6 +138,8 @@ class RunRequest(BaseModel):
         max_length=10000
     )
 
+    session_id: uuid.UUID | None = None
+    problem_id: int | None = Field(default=None, gt=0)
 
 class RunResponse(BaseModel):
     status_id: int
@@ -128,6 +153,9 @@ class RunResponse(BaseModel):
 
     time: float | None = None
     memory: int | None = None
+
+    submission_id: uuid.UUID | None = None
+    session_status: str | None = None
 
 
 # Problem Registry Schemas
@@ -188,8 +216,11 @@ class EvaluationResult(BaseModel):
 
     results: list[TestCaseResult]
 
-    total_runtime: float
-    max_memory: int
+    total_runtime: float | None
+    max_memory: int | None
+
+    submission_id: uuid.UUID | None = None
+    session_status: str | None = None
 
 
 # Submission Schemas
@@ -202,5 +233,149 @@ class SubmitRequest(BaseModel):
         min_length=1,
         max_length=50000
     )
+
+    session_id: uuid.UUID | None = None
+
+
+class SampleTestCaseResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    input_data: str
+    expected_output: str
+
+
+class ProblemSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: str
+    title: str
+    difficulty: Literal[
+        "easy",
+        "medium",
+        "hard",
+    ]
+    tags: list[str]
+
+
+class ProblemDetailResponse(
+    ProblemSummaryResponse
+):
+
+    statement: str
+    constraints: str
+    input_format: str
+    output_format: str
+
+    time_limit_ms: int
+    memory_limit_mb: int
+
+    examples: list[SampleTestCaseResponse]
+
+
+class StartSessionRequest(BaseModel):
+
+    problem_id: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    initial_code: str = Field(
+        default="",
+        max_length=100_000,
+    )
+
+    language: Literal["cpp"] = "cpp"
+
+
+class SaveSessionCodeRequest(BaseModel):
+
+    code: str = Field(
+        max_length=100_000,
+    )
+
+
+class PracticeSessionResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    problem_id: str
+    current_code: str
+    language: str
+
+    status: Literal[
+        "active",
+        "completed",
+        "abandoned",
+    ]
+
+    started_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+
+
+class StartSessionResponse(BaseModel):
+
+    session: PracticeSessionResponse
+    created: bool
+
+
+class PracticeSessionSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    problem_id: str
+    language: str
+
+    status: Literal[
+        "active",
+        "completed",
+        "abandoned",
+    ]
+
+    started_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+
+
+class SubmissionSummaryResponse(BaseModel):
+
+    model_config = ConfigDict(
+        from_attributes=True
+    )
+
+    id: uuid.UUID
+    session_id: uuid.UUID
+
+    language: str
+    execution_type: Literal["run", "submit"]
+
+    verdict: str
+
+    execution_time_ms: float | None
+    memory_used_kb: int | None
+
+    passed_test_cases: int
+    total_test_cases: int
+
+    created_at: datetime
+
+
+class SubmissionDetailResponse(
+    SubmissionSummaryResponse
+):
+
+    source_code: str
 
 

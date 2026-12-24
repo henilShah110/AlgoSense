@@ -76,5 +76,6 @@ async def execute_code(
 
                 if status_id not in (1, 2):
                     return result
+                await asyncio.sleep(POLL_INTERVAL)
 
                 await asyncio.sleep(POLL_INTERVAL)

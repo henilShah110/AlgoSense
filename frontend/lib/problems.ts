@@ -1,3 +1,7 @@
+import type {
+    ProblemDetailResponse,
+} from "./persistenceTypes";
+
 export interface Problem {
     id: number;
     title: string;
@@ -41,3 +45,47 @@ export const TWO_SUM: Problem = {
         'Print "true" if a valid pair exists. ' +
         'Otherwise, print "false".',
 };
+
+export function adaptProblem(
+    response: ProblemDetailResponse
+): Problem {
+
+    const numericId = Number(response.id);
+
+    if (
+        !Number.isSafeInteger(numericId) ||
+        numericId <= 0 ||
+        String(numericId) !== response.id
+    ) {
+        throw new Error(
+            `Unsupported problem ID: ${response.id}`
+        );
+    }
+
+    return {
+        id: numericId,
+
+        title: response.title,
+
+        difficulty:
+            response.difficulty.charAt(0).toUpperCase()
+            + response.difficulty.slice(1),
+
+        statement: response.statement,
+
+        examples: response.examples.map(
+            (example) =>
+                `Input:\n${example.input_data.trimEnd()}\n\n`
+                + `Output:\n${example.expected_output.trimEnd()}`
+        ),
+
+        constraints: response.constraints
+            .split(/\r?\n/)
+            .map((constraint) => constraint.trim())
+            .filter(Boolean),
+
+        input_format: response.input_format,
+
+        output_format: response.output_format,
+    };
+}

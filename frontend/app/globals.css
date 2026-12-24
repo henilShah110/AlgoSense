@@ -24,3 +24,104 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Practice workspace only. Keep the landing page and Monaco internals independent. */
+main:has(.as-problem) {
+  color-scheme: dark;
+  --pane-height: clamp(22rem, 62dvh, 42rem);
+  --muted: #a1a1aa;
+}
+
+main:has(.as-problem) > header,
+main:has(.as-problem) > header + div {
+  flex-wrap: wrap;
+  gap: .65rem;
+  padding: .625rem 1rem;
+}
+
+main:has(.as-problem) > header > div {
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+main:has(.as-problem) > header > a { font-size: 1.25rem; }
+main:has(.as-problem) > header + div {
+  margin: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: #111114;
+}
+main:has(.as-problem) > header + div > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+}
+main:has(.as-problem) > header + div p { margin: 0; color: var(--muted); }
+main:has(.as-problem) > header + div button { padding: .375rem .75rem; }
+
+main:has(.as-problem) > .grid {
+  gap: .875rem;
+  padding: .875rem;
+}
+main:has(.as-problem) > .grid > * { min-width: 0; }
+
+/* Keep one scroll container per pane. */
+main:has(.as-problem) > .grid > div:has(> .as-problem),
+.as-editor {
+  height: var(--pane-height, 65vh);
+  overflow: hidden;
+}
+.as-problem {
+  scrollbar-width: thin;
+  scrollbar-color: #52525b transparent;
+  overflow-wrap: anywhere;
+}
+.as-problem pre { line-height: 1.55; }
+.as-editor > div:last-child { background: #1e1e1e; }
+
+main:has(.as-problem) button:enabled { cursor: pointer; }
+main:has(.as-problem) :is(button, a, .as-problem):focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+main:has(.as-problem) .as-problem:focus-visible { outline-offset: -3px; }
+
+/* Execution, coaching and history cards */
+main:has(.as-problem) > .grid > div > :is(section, div):not(.as-problem) {
+  padding: 1rem;
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}
+main:has(.as-problem) > .grid > div > section .text-zinc-500 {
+  color: var(--muted);
+}
+main:has(.as-problem) > .grid > div > section > h2 {
+  margin-bottom: .75rem;
+}
+main:has(.as-problem) > .grid > div > section > div:first-child {
+  flex-wrap: wrap;
+  gap: .625rem;
+}
+main:has(.as-problem) > .grid > div > section > div > p.text-center {
+  border: 1px dashed #3f3f46;
+  border-radius: .625rem;
+  padding: 1rem;
+  background: #111114;
+}
+main:has(.as-problem) :is([role="alert"], [role="status"]) {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 64rem) {
+  main:has(.as-problem) {
+    --pane-height: clamp(24rem, calc(100dvh - 13rem), 56rem);
+  }
+}
+@media (max-width: 40rem) {
+  main:has(.as-problem) > .grid { padding: .625rem; gap: .625rem; }
+  main:has(.as-problem) > header + div > div { flex-direction: column; }
+  main:has(.as-problem) > .grid > div > section { padding: .75rem; }
+  main:has(.as-problem) > .grid > div > section button { padding-inline: .625rem; }
+  main:has(.as-problem) > .grid > div form { flex-wrap: wrap; }
+}
