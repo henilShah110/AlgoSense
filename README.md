@@ -4,7 +4,14 @@
 
 AlgoSense connects a hint to the code that prompted it. Run a solution, ask for a nudge, then keep editing while Gemini responds. If the code changes, the workspace flags the earlier context. Reopen an attempt to compare the saved editor buffer, individual submissions and the code behind each hint.
 
-**Version 0.3.0 · Release preparation** — PostgreSQL persistence is implemented. The latest live check against the public Judge0 submission endpoint returned HTTP 502. Wandbox passed custom runs and synthetic evaluator tests. Full live Submit verification remains open.
+**Current Version: v0.3.0**
+
+AlgoSense v0.3 introduces persistent practice sessions, automatic
+code saving, historical submission review, AI hint history and
+configurable execution providers.
+
+End-to-end execution and submission evaluation have been verified
+using Wandbox in the local development environment.
 
 ## Practice workflow
 
@@ -78,7 +85,22 @@ Edit `backend/.env`. Keep credentials out of Git and the frontend.
 | JUDGE0_API_URL, JUDGE0_LANGUAGE_ID | Point to a working Judge0 instance and a C++ compiler ID supported by that instance. |
 | WANDBOX_COMPILER | The tested compiler is `gcc-13.2.0`. |
 
-For the tested development setup, use `RUN_EXECUTION_PROVIDER=wandbox` and `SUBMIT_EXECUTION_PROVIDER=judge0`. Restart the backend after changing configuration. Run the following from `backend` against your development database.
+For the verified local development configuration, use:
+
+```env
+RUN_EXECUTION_PROVIDER=wandbox
+SUBMIT_EXECUTION_PROVIDER=wandbox
+WANDBOX_COMPILER=gcc-13.2.0
+```
+
+Judge0 remains available as an alternative execution provider.
+
+Restart the backend after changing the provider configuration.
+External execution services receive submitted source code and
+test inputs. Review their usage policies before deploying publicly
+or using confidential test cases.
+
+Run the following commands from `backend` against your development database.
 
 ```powershell
 python -m alembic upgrade head
