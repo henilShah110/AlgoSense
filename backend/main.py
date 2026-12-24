@@ -65,10 +65,12 @@ from schemas import Problem, TestCase
 
 logger = logging.getLogger("uvicorn.error")
 
+APP_VERSION = "0.3.0"
+
 app = FastAPI(
     title="AlgoSense API",
     description="AI-Powered Adaptive Competitive Programming Coach",
-    version="0.2.0"
+    version=APP_VERSION,
 )
 
 app.include_router(problems_router)
@@ -93,7 +95,7 @@ def root():
     return {
         "message": "Welcome to AlgoSense",
         "status": "running",
-        "version": "0.2.0"
+        "version": APP_VERSION
     }
 
 
