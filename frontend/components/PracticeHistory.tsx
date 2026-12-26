@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import CoachingCard from "@/components/CoachingCard";
 
 import {
   getSubmissions,
@@ -329,9 +330,19 @@ function HistoryPage({
               </button>
             </div>
 
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-300">
-              {hint.hint_content}
-            </p>
+            {hint.requested_hint_level != null &&
+              hint.requested_hint_level !== hint.hint_level && (
+                <p className="mt-2 text-xs text-zinc-400">
+                  Requested level {hint.requested_hint_level}; delivered level {hint.hint_level}
+                </p>
+              )}
+            <div className="mt-3">
+              <CoachingCard
+                hint={hint.hint_content}
+                coaching={hint.coaching_metadata}
+                fallback={hint.guardrail_fallback}
+              />
+            </div>
 
             {expandedId === hint.id && (
               <HistoricalCode
