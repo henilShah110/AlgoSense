@@ -20,8 +20,14 @@ from services.coaching_guardrails import (
     create_safe_fallback,
 )
 
+from dataclasses import dataclass
+
 logger = logging.getLogger(__name__)
 
+@dataclass(frozen=True)
+class CoachingResult:
+    response: CoachingResponse
+    guardrail_fallback: bool
 
 def build_coaching_prompt(
     problem_statement: str,
@@ -95,14 +101,14 @@ def build_coaching_prompt(
 
 
 
-def generate_coaching_response(
+def generate_coaching_result(
     problem_statement: str,
     code: str,
     question: str,
     hint_level: int,
     execution_context: ExecutionContext | None = None,
     previous_hints: list[str] | None = None,
-) -> CoachingResponse:
+) -> CoachingResult:
 
     prompt = build_coaching_prompt(
         problem_statement=problem_statement,
@@ -133,7 +139,10 @@ def generate_coaching_response(
             guardrail_result.violations,
         )
 
-        return create_safe_fallback()
+        return CoachingResult(
+            response=create_safe_fallback(),
+            guardrail_fallback=True,
+        )
 
     resolved_type = resolve_mistake_type(
         execution_context,
@@ -143,4 +152,28 @@ def generate_coaching_response(
     data = response.model_dump()
     data["mistake_type"] = resolved_type
 
-    return CoachingResponse.model_validate(data)
+    return CoachingResult(
+        response=CoachingResponse.model_validate(data),
+        guardrail_fallback=False,
+    )
+
+
+def generate_coaching_response(
+    problem_statement: str,
+    code: str,
+    question: str,
+    hint_level: int,
+    execution_context: ExecutionContext | None = None,
+    previous_hints: list[str] | None = None,
+) -> CoachingResponse:
+
+    result = generate_coaching_result(
+        problem_statement=problem_statement,
+        code=code,
+        question=question,
+        hint_level=hint_level,
+        execution_context=execution_context,
+        previous_hints=previous_hints,
+    )
+
+    return result.response

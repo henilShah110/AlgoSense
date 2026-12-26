@@ -4,6 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field
 import uuid
 from datetime import datetime
 
+from coaching_schemas import CoachingResponse
+
 class ExecutionContext(BaseModel):
 
     source: Literal["run", "submit"]
@@ -97,16 +99,25 @@ class ExecutionContext(BaseModel):
 class HintRequest(BaseModel):
     session_id: uuid.UUID | None = None
     problem_id: str | int | None = None
-    hint_level: int = Field(default=1, ge=1, le=3)
+    hint_level: int = Field(
+        default=1,
+        ge=1,
+        le=5,
+    )
     problem_statement: str = Field(min_length=1)
     code: str = ""
     question: str = Field(min_length=1)
     execution_context: ExecutionContext | None = None
+    structured: bool = False
 
 
 class HintResponse(BaseModel):
     hint: str
     hint_id: uuid.UUID | None = None
+    coaching: CoachingResponse | None = None
+    requested_hint_level: int | None = None
+    effective_hint_level: int | None = None
+    guardrail_fallback: bool | None = None
 
 
 class HintSummaryResponse(BaseModel):
@@ -119,6 +130,9 @@ class HintSummaryResponse(BaseModel):
     model_name: str | None
     latency_ms: int | None
     created_at: datetime
+    coaching_metadata: CoachingResponse | None = None
+    requested_hint_level: int | None = None
+    guardrail_fallback: bool | None = None
 
 
 class HintDetailResponse(HintSummaryResponse):
