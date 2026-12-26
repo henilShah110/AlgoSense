@@ -20,6 +20,9 @@ class HintRepository:
         execution_context: dict | None = None,
         model_name: str | None = None,
         latency_ms: int | None = None,
+        coaching_metadata: dict | None = None,
+        requested_hint_level: int | None = None,
+        guardrail_fallback: bool | None = None,
     ) -> Hint:
 
         hint = Hint(
@@ -30,6 +33,9 @@ class HintRepository:
             execution_context=execution_context,
             model_name=model_name,
             latency_ms=latency_ms,
+            coaching_metadata=coaching_metadata,
+            requested_hint_level=requested_hint_level,
+            guardrail_fallback=guardrail_fallback,
         )
 
         self.db.add(hint)
@@ -104,6 +110,27 @@ class HintRepository:
                 Hint.session_id == session_id,
                 PracticeSession.user_identifier
                 == user_identifier,
+            )
+        )
+
+        return self.db.scalar(stmt) or 0
+
+    def get_highest_hint_level(
+        self,
+        session_id: uuid.UUID,
+        user_identifier: str,
+    ) -> int:
+
+        stmt = (
+            select(func.max(Hint.hint_level))
+            .select_from(Hint)
+            .join(PracticeSession)
+            .where(
+                Hint.session_id == session_id,
+                PracticeSession.user_identifier
+                == user_identifier,
+                Hint.hint_level.between(1, 5),
+                Hint.guardrail_fallback.is_not(True),
             )
         )
 

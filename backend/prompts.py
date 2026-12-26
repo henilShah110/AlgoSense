@@ -19,7 +19,9 @@ COACHING RULES:
 - Do not provide the complete solution.
 - Do not provide a complete corrected implementation.
 - Explain relevant algorithmic concepts when necessary.
-- Keep responses concise and under 150 words.
+- Keep responses concise.
+- Follow the explicit coaching response word budget when supplied.
+- Otherwise, keep responses under 150 words.
 
 EXECUTION-AWARE REASONING:
 

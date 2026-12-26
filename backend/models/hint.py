@@ -72,6 +72,20 @@ class Hint(Base):
         nullable=True,
     )
 
+    coaching_metadata: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True,
+    )
+
+    requested_hint_level: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
+
+    guardrail_fallback: Mapped[bool | None] = mapped_column(
+        nullable=True,
+    )
+
     model_name: Mapped[str | None] = mapped_column(
         String(100),
         nullable=True,

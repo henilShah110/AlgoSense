@@ -12,6 +12,7 @@ import type {
     SubmissionSummary,
     SubmissionDetail,
     HintLevel,
+    CoachingResponse,
     HintSummary,
     HintDetail,
 } from "./persistenceTypes";
@@ -85,40 +86,31 @@ export interface HintRequest {
     problem_statement: string;
     code: string;
     question: string;
-
     execution_context?: ExecutionContext | null;
-
     session_id?: string | null;
     problem_id?: string | number | null;
     hint_level?: HintLevel;
+    structured?: boolean;
 }
 
 export interface HintResponse {
     hint: string;
     hint_id?: string | null;
+    coaching?: CoachingResponse | null;
+    requested_hint_level?: HintLevel | null;
+    effective_hint_level?: HintLevel | null;
+    guardrail_fallback?: boolean | null;
 }
 
 export async function getHint(
-    request: HintRequest
+    request: HintRequest,
+    signal?: AbortSignal,
 ): Promise<HintResponse> {
-
-    const response = await fetch(`${API_URL}/hint`, {
+    return apiRequest<HintResponse>("/hint", {
         method: "POST",
-
-        headers: {
-            "Content-Type": "application/json",
-        },
-
         body: JSON.stringify(request),
+        signal,
     });
-
-    if (!response.ok) {
-        throw new Error(
-            `Failed to generate hint (${response.status})`
-        );
-    }
-
-    return await response.json();
 }
 
 
@@ -515,7 +507,8 @@ export async function getSubmission(
 export async function getHintHistory(
     sessionId?: string,
     limit: number = 50,
-    offset: number = 0
+    offset: number = 0,
+    signal?: AbortSignal,
 ): Promise<HintSummary[]> {
 
     const params = new URLSearchParams({
@@ -528,16 +521,19 @@ export async function getHintHistory(
     }
 
     return apiRequest<HintSummary[]>(
-        `/hints?${params.toString()}`
+        `/hints?${params.toString()}`,
+        { signal }
     );
 }
 
 
 export async function getHintDetail(
-    hintId: string
+    hintId: string,
+    signal?: AbortSignal,
 ): Promise<HintDetail> {
 
     return apiRequest<HintDetail>(
-        `/hints/${encodeURIComponent(hintId)}`
+        `/hints/${encodeURIComponent(hintId)}`,
+        { signal }
     );
 }

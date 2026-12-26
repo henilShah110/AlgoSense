@@ -114,7 +114,29 @@ export interface SubmissionDetail
 
 // AI hint history types
 
-export type HintLevel = 1 | 2 | 3;
+export type HintLevel = 1 | 2 | 3 | 4 | 5;
+
+export type MistakeType =
+    | "none"
+    | "conceptual"
+    | "algorithmic"
+    | "logical"
+    | "implementation"
+    | "syntax"
+    | "runtime"
+    | "complexity"
+    | "edge_case"
+    | "unknown";
+
+export interface CoachingResponse {
+    mistake_type: MistakeType;
+    diagnosis: string;
+    hint: string;
+    guiding_question: string;
+    confidence: number;
+    estimated_time_complexity?: string | null;
+    estimated_space_complexity?: string | null;
+}
 
 
 export interface HintSummary {
@@ -123,6 +145,9 @@ export interface HintSummary {
 
     hint_content: string;
     hint_level: number;
+    coaching_metadata?: CoachingResponse | null;
+    requested_hint_level?: HintLevel | null;
+    guardrail_fallback?: boolean | null;
 
     model_name: string | null;
     latency_ms: number | null;
