@@ -13,6 +13,14 @@ from services.mistake_classifier import (
     classify_execution,
     resolve_mistake_type,
 )
+import logging
+
+from services.coaching_guardrails import (
+    validate_coaching_response,
+    create_safe_fallback,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def build_coaching_prompt(
@@ -86,6 +94,7 @@ def build_coaching_prompt(
     )
 
 
+
 def generate_coaching_response(
     problem_statement: str,
     code: str,
@@ -109,6 +118,22 @@ def generate_coaching_response(
         system_instruction=COACH_SYSTEM_PROMPT,
         response_schema=CoachingResponse,
     )
+
+    guardrail_result = validate_coaching_response(
+        response=response,
+        hint_level=hint_level,
+    )
+
+    if not guardrail_result.passed:
+
+        logger.warning(
+            "Coaching guardrail triggered: level=%s, "
+            "violations=%s",
+            hint_level,
+            guardrail_result.violations,
+        )
+
+        return create_safe_fallback()
 
     resolved_type = resolve_mistake_type(
         execution_context,

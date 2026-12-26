@@ -108,3 +108,23 @@ class HintRepository:
         )
 
         return self.db.scalar(stmt) or 0
+
+    def get_highest_hint_level(
+        self,
+        session_id: uuid.UUID,
+        user_identifier: str,
+    ) -> int:
+
+        stmt = (
+            select(func.max(Hint.hint_level))
+            .select_from(Hint)
+            .join(PracticeSession)
+            .where(
+                Hint.session_id == session_id,
+                PracticeSession.user_identifier
+                == user_identifier,
+                Hint.hint_level.between(1, 5),
+            )
+        )
+
+        return self.db.scalar(stmt) or 0
