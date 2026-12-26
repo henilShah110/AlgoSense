@@ -241,6 +241,46 @@ def test_pipeline_guardrail_integration():
 
     print("PASS: Guardrail pipeline integration")
 
+def test_optimized_guardrails():
+
+    verbose = make_response(
+        "word " * 180
+    )
+
+    assert validate_coaching_response(
+        verbose, 5
+    ).passed
+
+    assert not validate_coaching_response(
+        verbose, 3
+    ).passed
+
+    leakage = make_response(
+        "Calculate target - current_element."
+    )
+
+    assert not validate_coaching_response(
+        leakage, 1
+    ).passed
+
+    for category in [
+        "syntax",
+        "runtime",
+        "complexity",
+        "unknown",
+    ]:
+
+        fallback = create_safe_fallback(category)
+
+        assert fallback.mistake_type == category
+
+        for level in range(1, 6):
+
+            assert validate_coaching_response(
+                fallback, level
+            ).passed
+
+    print("PASS: Optimized guardrails and evidence-aware fallbacks")
 
 if __name__ == "__main__":
 
@@ -248,5 +288,6 @@ if __name__ == "__main__":
     test_guardrails()
     test_safe_fallback()
     test_pipeline_guardrail_integration()
+    test_optimized_guardrails()
 
     print("\nALL COACHING SAFETY TESTS PASSED")

@@ -5,6 +5,15 @@ from dataclasses import dataclass
 from coaching_schemas import CoachingResponse
 from services.hint_policy import get_hint_policy
 
+from coaching_schemas import CoachingResponse, MistakeType
+
+COACHING_WORD_LIMITS = {
+    1: 100,
+    2: 150,
+    3: 150,
+    4: 180,
+    5: 220,
+}
 
 @dataclass
 class GuardrailResult:
@@ -44,6 +53,7 @@ NUDGE_DISCLOSURE_PATTERNS = [
     r"\bdijkstra\b",
     r"\bunion[- ]find\b",
     r"\bdisjoint\s+set\b",
+    r"\btarget\s*[-−]\s*[a-z_]\w*",
 ]
 
 
@@ -103,7 +113,7 @@ def validate_coaching_response(
                 )
                 break
 
-    if len(content.split()) > 150:
+    if len(content.split()) > COACHING_WORD_LIMITS.get(hint_level, 150):
         violations.append("response_too_verbose")
 
     return GuardrailResult(
@@ -112,23 +122,55 @@ def validate_coaching_response(
     )
 
 
-def create_safe_fallback() -> CoachingResponse:
 
-    return CoachingResponse(
-        mistake_type="unknown",
-        diagnosis=(
-            "The current approach requires "
-            "further investigation."
+def create_safe_fallback(
+    mistake_type: MistakeType = "unknown",
+) -> CoachingResponse:
+
+    guidance = {
+        "syntax": (
+            "The reported result indicates a compilation issue.",
+            "Review the compiler diagnostics and inspect "
+            "the relevant statement and preceding lines "
+            "for incorrect syntax or punctuation.",
+            "What is the first issue reported by the compiler?",
         ),
-        hint=(
+
+        "runtime": (
+            "The reported result indicates a runtime failure.",
+            "Trace the execution on a small input and "
+            "inspect the validity of accessed values "
+            "and operations.",
+            "Which operation could fail during execution?",
+        ),
+
+        "complexity": (
+            "The reported result suggests a performance issue.",
+            "Inspect repeated computations and estimate "
+            "how the amount of work grows with input size.",
+            "Which operation is performed most frequently?",
+        ),
+
+        "unknown": (
+            "The current approach requires further investigation.",
             "Trace your code manually on a small "
             "example and compare each intermediate "
-            "result with what you expect."
-        ),
-        guiding_question=(
+            "result with what you expect.",
             "At which step does your program first "
-            "behave differently from your expectation?"
+            "behave differently from your expectation?",
         ),
+    }
+
+    if mistake_type not in guidance:
+        mistake_type = "unknown"
+
+    diagnosis, hint, question = guidance[mistake_type]
+
+    return CoachingResponse(
+        mistake_type=mistake_type,
+        diagnosis=diagnosis,
+        hint=hint,
+        guiding_question=question,
         confidence=0.0,
         estimated_time_complexity=None,
         estimated_space_complexity=None,
