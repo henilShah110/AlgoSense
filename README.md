@@ -4,7 +4,11 @@
 
 AlgoSense connects a hint to the code that prompted it. Run a solution, ask for a nudge, then keep editing while Gemini responds. If the code changes, the workspace flags the earlier context. Reopen an attempt to compare the saved editor buffer, individual submissions and the code behind each hint.
 
-**Current Version: v0.3.0**
+**Current Version: v0.4.0**
+
+AlgoSense v0.4 introduces structured, progressive AI coaching,
+hybrid mistake classification, context-aware hint progression,
+response guardrails and persistent coaching metadata.
 
 AlgoSense v0.3 introduces persistent practice sessions, automatic
 code saving, historical submission review, AI hint history and
@@ -20,7 +24,7 @@ using Wandbox in the local development environment.
 | Open a problem | Resume the active session or start a new attempt. The included problem is Two Sum. |
 | Edit | Save the latest C++ source after a short pause. Check the save indicator before leaving. |
 | Run Code | Execute custom input. A successful run leaves the session active. |
-| Ask for a hint | Choose Nudge, Direction or Approach. Review the hint alongside its source snapshot. |
+| Ask for a hint | Choose Nudge, Direction, Approach, Implementation or Walkthrough, subject to progression policies. Review structured coaching feedback alongside its source snapshot. |
 | Submit | Evaluate cases in order and stop at the first failure. An accepted submission completes the session. |
 | Abandon | Close an unfinished attempt and preserve its history for review. |
 
@@ -174,13 +178,68 @@ npm run build
 - The evaluator runs cases sequentially. Provider availability affects execution. A provider error does not establish that a solution is wrong.
 - Execution context supplied by the client is advisory. The current implementation does not independently authenticate that evidence.
 
+## v0.4.0 — Intelligent AI Coaching
+
+AlgoSense introduces a progressive, execution-aware AI
+coaching engine designed to encourage independent
+competitive programming problem-solving.
+
+### Key Features
+
+- Five progressive assistance levels:
+  Nudge, Direction, Approach, Implementation, Walkthrough.
+- Structured LLM responses validated using Pydantic.
+- Hybrid rule-based and LLM-driven mistake classification.
+- Context-aware coaching using previous hint history.
+- Socratic questioning and algorithm complexity estimation.
+- Level-specific response policies and output guardrails.
+- Evidence-aware fallback responses.
+- PostgreSQL persistence of structured coaching metadata.
+- Session-aware hint progression and frontend history restoration.
+
+### AI Evaluation
+
+Model: Gemini 3.1 Flash-Lite
+
+| Metric | Baseline | Optimized |
+|---|---:|---:|
+| Classification accuracy | 60% | 100% |
+| Model-dependent classification accuracy | 50% | 100% |
+| Guardrail fallback rate | 33.33% | 0% |
+| Request success rate | 100% | 100% |
+| Mean latency | 1.391s | 1.354s |
+| P95 latency | 1.635s | 1.592s |
+
+The results are from a preliminary six-case evaluation
+covering five labeled mistake-classification cases,
+including two model-dependent classification cases.
+
+Run the benchmark from the backend directory:
+
+python evaluate_coaching.py
+
+These results are preliminary and do not establish general
+model accuracy or guaranteed semantic solution-leakage
+prevention.
+
+### Known Limitations
+
+- Heuristic guardrails cannot guarantee complete prevention
+  of solution leakage.
+- Hint progression is currently history-based rather than
+  proficiency-based.
+- LLM confidence scores are not statistically calibrated.
+- Automatic LLM model fallback is not yet implemented.
+- The legacy hint API does not enforce structured progression.
+
 ## Roadmap
 
-| Milestone | Focus |
-| --- | --- |
-| v0.1–v0.2 | AI coaching, execution and contextual feedback |
-| v0.3 | Persistent sessions, history and configurable execution |
-| v0.4–v0.5 | Structured hints and retrieval with pgvector |
-| v0.6–v0.7 | Struggle detection and coaching workflows |
-| v0.8–v0.9 | Knowledge tracing and adaptive recommendations |
-| v1.0 | Deployment, security and evaluation |
+| Milestone | Focus | Status |
+| --- | --- | --- |
+| v0.1–v0.2 | AI coaching, execution and contextual feedback | Completed |
+| v0.3 | Persistent sessions, history and configurable execution | Completed |
+| v0.4 | Structured AI coaching, mistake classification and guardrails | Completed |
+| v0.5 | Semantic retrieval and pgvector integration | Planned |
+| v0.6–v0.7 | Struggle detection and coaching workflows | Planned |
+| v0.8–v0.9 | Knowledge tracing and adaptive recommendations | Planned |
+| v1.0 | Deployment, security and evaluation | Planned |
