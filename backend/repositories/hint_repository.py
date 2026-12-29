@@ -23,6 +23,7 @@ class HintRepository:
         coaching_metadata: dict | None = None,
         requested_hint_level: int | None = None,
         guardrail_fallback: bool | None = None,
+        retrieval_metadata: dict | None = None,
     ) -> Hint:
 
         hint = Hint(
@@ -36,6 +37,7 @@ class HintRepository:
             coaching_metadata=coaching_metadata,
             requested_hint_level=requested_hint_level,
             guardrail_fallback=guardrail_fallback,
+            retrieval_metadata=retrieval_metadata,
         )
 
         self.db.add(hint)

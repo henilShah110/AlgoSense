@@ -174,6 +174,7 @@ def generate_hint(
 
     coaching = None
     fallback = None
+    retrieval = None
 
     start = perf_counter()
 
@@ -188,10 +189,12 @@ def generate_hint(
                 hint_level=effective_level,
                 execution_context=context,
                 previous_hints=previous_hints,
+                use_retrieval=True,
             )
 
             coaching = result.response
             fallback = result.guardrail_fallback
+            retrieval = result.retrieval
             hint = coaching.hint
 
         else:
@@ -249,6 +252,7 @@ def generate_hint(
             "requested_hint_level": request.hint_level,
             "effective_hint_level": effective_level,
             "guardrail_fallback": fallback,
+            "retrieval": retrieval,
         })
 
     if request.session_id is None:
@@ -290,6 +294,11 @@ def generate_hint(
                 else None
             ),
             guardrail_fallback=fallback,
+            retrieval_metadata=(
+                retrieval.model_dump(mode="json")
+                if retrieval is not None
+                else None
+            ),
         )
 
         db.flush()

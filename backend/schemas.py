@@ -6,6 +6,8 @@ from datetime import datetime
 
 from coaching_schemas import CoachingResponse
 
+from rag_schemas import RetrievalMetadata
+
 class ExecutionContext(BaseModel):
 
     source: Literal["run", "submit"]
@@ -118,6 +120,7 @@ class HintResponse(BaseModel):
     requested_hint_level: int | None = None
     effective_hint_level: int | None = None
     guardrail_fallback: bool | None = None
+    retrieval: RetrievalMetadata | None = None
 
 
 class HintSummaryResponse(BaseModel):
@@ -133,6 +136,7 @@ class HintSummaryResponse(BaseModel):
     coaching_metadata: CoachingResponse | None = None
     requested_hint_level: int | None = None
     guardrail_fallback: bool | None = None
+    retrieval_metadata: RetrievalMetadata | None = None
 
 
 class HintDetailResponse(HintSummaryResponse):
