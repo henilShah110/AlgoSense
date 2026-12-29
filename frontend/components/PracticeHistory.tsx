@@ -341,6 +341,7 @@ function HistoryPage({
                 hint={hint.hint_content}
                 coaching={hint.coaching_metadata}
                 fallback={hint.guardrail_fallback}
+                retrieval={hint.retrieval_metadata}
               />
             </div>
 

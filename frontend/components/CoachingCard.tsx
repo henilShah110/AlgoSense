@@ -1,4 +1,9 @@
 import type { CoachingResponse, MistakeType } from "@/lib/persistenceTypes";
+import RetrievalSources from "@/components/RetrievalSources";
+
+import type {
+    RetrievalMetadata,
+} from "@/lib/persistenceTypes";
 
 const labels: Record<MistakeType, string> = {
     none: "No specific issue identified",
@@ -17,9 +22,10 @@ interface CoachingCardProps {
     hint: string;
     coaching?: CoachingResponse | null;
     fallback?: boolean | null;
+    retrieval?: RetrievalMetadata | null;
 }
 
-export default function CoachingCard({ hint, coaching, fallback }: CoachingCardProps) {
+export default function CoachingCard({ hint, coaching, fallback, retrieval }: CoachingCardProps) {
     return (
         <div className="space-y-3 break-words text-sm leading-relaxed text-zinc-300">
             {fallback && (
@@ -64,6 +70,10 @@ export default function CoachingCard({ hint, coaching, fallback }: CoachingCardP
                     </div>
                 </>
             )}
+            <RetrievalSources
+                retrieval={retrieval}
+                fallback={fallback}
+            />
         </div>
     );
 }
