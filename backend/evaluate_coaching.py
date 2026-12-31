@@ -131,7 +131,7 @@ def percentile_95(values):
     return ordered[index]
 
 
-def evaluate_case(case):
+def evaluate_case(case, use_retrieval=False):
 
     context = None
 
@@ -152,6 +152,7 @@ def evaluate_case(case):
             question=case["question"],
             hint_level=case["level"],
             execution_context=context,
+            use_retrieval=use_retrieval,
         )
 
         latency = round(
@@ -192,6 +193,12 @@ def evaluate_case(case):
             "guardrail_fallback": result.guardrail_fallback,
             "returned_guardrail_pass": guardrail.passed,
             "violations": guardrail.violations,
+            "use_retrieval": use_retrieval,
+            "retrieval": (
+                result.retrieval.model_dump(mode="json")
+                if result.retrieval is not None
+                else None
+            ),
             "response": response.model_dump(mode="json"),
         }
 

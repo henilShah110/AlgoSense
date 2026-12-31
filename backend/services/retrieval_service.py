@@ -29,8 +29,7 @@ from services.hint_policy import get_hint_policy
 logger = logging.getLogger(__name__)
 
 DEFAULT_TOP_K = 3
-DEFAULT_MIN_SIMILARITY = 0.55
-
+DEFAULT_MIN_SIMILARITY = 0.65
 
 @dataclass(frozen=True)
 class RetrievedChunk:

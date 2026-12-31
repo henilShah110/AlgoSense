@@ -42,3 +42,8 @@ coverage/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Local AI evaluation reports
+/backend/coaching_eval_*.json
+/backend/retrieval_eval_*.json
+/backend/rag_comparison*.json
