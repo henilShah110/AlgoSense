@@ -17,6 +17,10 @@ import type {
     HintDetail,
 } from "./persistenceTypes";
 
+import type {
+    RetrievalMetadata,
+} from "@/lib/persistenceTypes";
+
 const API_URL =
     process.env.NEXT_PUBLIC_API_URL ||
     "http://127.0.0.1:8000";
@@ -100,6 +104,7 @@ export interface HintResponse {
     requested_hint_level?: HintLevel | null;
     effective_hint_level?: HintLevel | null;
     guardrail_fallback?: boolean | null;
+    retrieval?: RetrievalMetadata | null;
 }
 
 export async function getHint(

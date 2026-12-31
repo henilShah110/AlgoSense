@@ -153,6 +153,8 @@ export interface HintSummary {
     latency_ms: number | null;
 
     created_at: string;
+    
+    retrieval_metadata?: RetrievalMetadata | null;
 }
 
 
@@ -160,4 +162,20 @@ export interface HintDetail
     extends HintSummary {
 
     code_snapshot: string;
+}
+
+export interface RetrievedSource {
+    chunk_id: string;
+    source: string;
+    topic: string;
+    title: string;
+    min_hint_level: number;
+    similarity: number;
+}
+
+export interface RetrievalMetadata {
+    status: "retrieved" | "no_match" | "unavailable";
+    embedding_model: string;
+    latency_ms: number;
+    sources: RetrievedSource[];
 }

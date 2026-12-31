@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import CoachingCard from "@/components/CoachingCard";
 import { getHint, getHintHistory, getHintDetail, type ExecutionContext } from "@/lib/api";
-import type { CoachingResponse, HintLevel, HintSummary } from "@/lib/persistenceTypes";
+import type { CoachingResponse, HintLevel, HintSummary, RetrievalMetadata } from "@/lib/persistenceTypes";
 import type { Problem } from "@/lib/problems";
 
 interface AICoachProps {
@@ -26,6 +26,7 @@ interface HintSnapshot {
     hint: string;
     coaching?: CoachingResponse | null;
     fallback?: boolean | null;
+    retrieval?: RetrievalMetadata | null;
 }
 
 const LEVELS = [
@@ -112,6 +113,7 @@ export default function AICoach({
                     hint: detail.hint_content,
                     coaching: detail.coaching_metadata,
                     fallback: detail.guardrail_fallback,
+                    retrieval: detail.retrieval_metadata,
                 } : null);
                 setHistoryError("");
                 setHistoryReady(true);
@@ -183,6 +185,7 @@ export default function AICoach({
                 hint: response.hint,
                 coaching: response.coaching,
                 fallback: response.guardrail_fallback,
+                retrieval: response.retrieval,
             });
 
             // Never advance on a fallback or an unpersisted response.
@@ -386,6 +389,7 @@ export default function AICoach({
                         hint={hintSnapshot.hint}
                         coaching={hintSnapshot.coaching}
                         fallback={hintSnapshot.fallback}
+                        retrieval={hintSnapshot.retrieval}
                     />
                 ) : (
                     <p className="text-zinc-400">

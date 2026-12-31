@@ -77,6 +77,11 @@ class Hint(Base):
         nullable=True,
     )
 
+    retrieval_metadata: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True,
+    )
+
     requested_hint_level: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,

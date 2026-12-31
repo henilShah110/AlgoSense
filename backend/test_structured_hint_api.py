@@ -17,6 +17,8 @@ from services.coaching_guardrails import (
     create_safe_fallback,
 )
 
+from rag_schemas import RetrievalMetadata, RetrievedSource
+
 
 client = TestClient(app)
 
@@ -71,9 +73,26 @@ def test_structured_hints():
         estimated_space_complexity="O(1)",
     )
 
+    metadata = RetrievalMetadata(
+        status="retrieved",
+        embedding_model="gemini-embedding-001",
+        latency_ms=15,
+        sources=[
+            RetrievedSource(
+                chunk_id="test-chunk",
+                source="test.md",
+                topic="arrays",
+                title="Repeated computation",
+                min_hint_level=1,
+                similarity=0.8,
+            )
+        ],
+    )
+
     successful_result = CoachingResult(
         response=coaching,
         guardrail_fallback=False,
+        retrieval=metadata,
     )
 
     try:
@@ -92,6 +111,11 @@ def test_structured_hints():
             assert response.status_code == 200, response.text
 
             data = response.json()
+
+            assert data["retrieval"]["status"] == "retrieved"
+            assert len(data["retrieval"]["sources"]) == 1
+
+            assert mock.call_args.kwargs["use_retrieval"] is True
 
             assert data["requested_hint_level"] == 5
             assert data["effective_hint_level"] == 1
@@ -117,6 +141,7 @@ def test_structured_hints():
                 assert row.requested_hint_level == 5
                 assert row.guardrail_fallback is False
                 assert row.code_snapshot == "Code A"
+                assert row.retrieval_metadata["status"] == "retrieved"
 
                 assert (
                     row.coaching_metadata["mistake_type"]
@@ -187,6 +212,7 @@ def test_structured_hints():
         ).json()
 
         assert detail["coaching_metadata"]["mistake_type"] == "complexity"
+        assert detail["retrieval_metadata"]["status"] == "retrieved"
 
         assert "execution_context" not in detail
 
